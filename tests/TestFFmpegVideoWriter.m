@@ -14,7 +14,7 @@ classdef TestFFmpegVideoWriter < matlab.unittest.TestCase
             addpath(testCase.ProjectRoot);
             testCase.addTeardown(@() rmpath(testCase.ProjectRoot));
             testCase.FFmpegAvailable = FFmpegVideoWriter.isFFmpegAvailable();
-            [status, ~] = system('ffprobe -version');
+            [status, ~] = TestFFmpegVideoWriter.runFFmpegCommand('ffprobe -version');
             testCase.FFprobeAvailable = status == 0;
         end
     end
@@ -207,7 +207,7 @@ classdef TestFFmpegVideoWriter < matlab.unittest.TestCase
                 '-frames:v 1 -f rawvideo %s'], ...
                 TestFFmpegVideoWriter.shellQuote(output), ...
                 TestFFmpegVideoWriter.shellQuote(rawOutput));
-            [status, message] = system(command);
+            [status, message] = TestFFmpegVideoWriter.runFFmpegCommand(command);
             testCase.assertEqual(status, 0, message);
             file = fopen(rawOutput, 'rb');
             cleanup = onCleanup(@() fclose(file));
@@ -411,7 +411,7 @@ classdef TestFFmpegVideoWriter < matlab.unittest.TestCase
             command = sprintf('ffmpeg -hide_banner -loglevel error -y -i %s -frames:v 1 -f rawvideo -pix_fmt rgb24 %s', ...
                 TestFFmpegVideoWriter.shellQuote(output), ...
                 TestFFmpegVideoWriter.shellQuote(rawOutput));
-            [status, message] = system(command);
+            [status, message] = TestFFmpegVideoWriter.runFFmpegCommand(command);
             testCase.assertEqual(status, 0, message);
             file = fopen(rawOutput, 'rb');
             cleanup = onCleanup(@() fclose(file));
@@ -442,11 +442,19 @@ classdef TestFFmpegVideoWriter < matlab.unittest.TestCase
             command = sprintf(['ffprobe -v error %s-select_streams v:0 ' ...
                 '-show_entries %s -of default=noprint_wrappers=1 %s'], ...
                 countArgument, entries, TestFFmpegVideoWriter.shellQuote(filename));
-            [status, output] = system(command);
+            [status, output] = TestFFmpegVideoWriter.runFFmpegCommand(command);
             if status ~= 0
                 error('TestFFmpegVideoWriter:ProbeFailed', '%s', output);
             end
             metadata = string(output);
+        end
+
+        function [status, output] = runFFmpegCommand(command)
+            if isunix && ~ismac
+                % Use system libraries for FFmpeg, as the writer does.
+                command = ['env -u LD_LIBRARY_PATH ' command];
+            end
+            [status, output] = system(command);
         end
 
         function executable = findExecutable(name)
