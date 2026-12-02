@@ -19,6 +19,7 @@ opts = matlab.addons.toolbox.ToolboxOptions(root, ...
 opts.ToolboxName = 'FFmpegVideoWriter';
 opts.ToolboxVersion = version;
 opts.Summary = 'Stream RGB frames from MATLAB to an external FFmpeg encoder.';
+opts.ToolboxImageFile = fullfile(root, 'assets', 'FFmpegVideoWriter-icon-4x3.png');
 opts.ToolboxFiles = fullfile(root, {'FFmpegVideoWriter.m', 'README.md', 'LICENSE', 'examples'});
 opts.ToolboxMatlabPath = {root};
 opts.MinimumMatlabRelease = 'R2021a';
