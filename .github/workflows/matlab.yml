@@ -1,0 +1,52 @@
+name: MATLAB
+
+on:
+  push:
+    branches: [main]
+    tags: ['[0-9]*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffprobe -version
+          ffmpeg -hide_banner -encoders | grep -w libx264
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2021a
+      - uses: matlab-actions/run-command@v3
+        with:
+          command: >-
+            assert(FFmpegVideoWriter.isFFmpegAvailable(), 'MATLAB cannot launch FFmpeg.');
+            results = runtests('tests');
+            assertSuccess(results);
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: test
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025a
+      - uses: matlab-actions/run-command@v3
+        with:
+          command: packageFFmpegVideoWriter(getenv('GITHUB_REF_NAME'))
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/FFmpegVideoWriter.mltbx \
+            --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
